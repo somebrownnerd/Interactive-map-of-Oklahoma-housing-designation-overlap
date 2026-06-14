@@ -15,15 +15,15 @@ def main() -> None:
     print("Oklahoma Overlap App — Full ETL Build")
     print("=" * 60)
 
-    print("\n── Phase 1: Data Acquisition ───────────────────────────────")
+    print("\n-- Phase 1: Data Acquisition -----------------------------------")
     from etl.download import main as download_main
     download_main()
 
-    print("\n── Phase 2: Cleaning & Normalization ───────────────────────")
+    print("\n-- Phase 2: Cleaning & Normalization ---------------------------")
     from etl.transform import main as transform_main
     transform_main()
 
-    print("\n── Phase 3: Overlap Engine ─────────────────────────────────")
+    print("\n-- Phase 3: Overlap Engine -------------------------------------")
     from etl.overlap import main as overlap_main
     overlap_main()
 

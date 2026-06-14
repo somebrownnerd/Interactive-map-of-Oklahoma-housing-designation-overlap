@@ -146,16 +146,23 @@ def build_combined() -> gpd.GeoDataFrame:
     # ── 6. Data vintage ─────────────────────────────────────────────────────
     combined["data_vintage"] = DATA_VINTAGE
 
-    # ── 7. Final column order ───────────────────────────────────────────────
+    # ── 7. Pre-simplified geometry for map rendering (Issue #7) ─────────────
+    # Stored alongside full-precision geometry so map_view.py never calls
+    # .simplify() at render time (every rerun).
+    combined["geometry_simplified"] = combined.geometry.simplify(
+        0.001, preserve_topology=True
+    )
+
+    # ── 8. Final column order ───────────────────────────────────────────────
     col_order = [
         "geoid", "tract_name",
         "is_qct", "is_dda", "is_oz1", "is_oz2_eligible",
         "has_historic", "historic_count", "designation_count",
-        "data_vintage", "geometry",
+        "data_vintage", "geometry", "geometry_simplified",
     ]
     combined = combined[col_order]
 
-    # ── 8. Save ─────────────────────────────────────────────────────────────
+    # ── 9. Save ─────────────────────────────────────────────────────────────
     combined.to_parquet(COMBINED_PARQUET, engine="pyarrow")
     print(f"\nWrote {COMBINED_PARQUET}  ({len(combined):,} rows)")
 

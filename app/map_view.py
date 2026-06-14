@@ -53,6 +53,8 @@ def build_map(
     gdf_filtered: gpd.GeoDataFrame,
     center: list[float],
     zoom: int = 7,
+    marker: tuple[float, float] | None = None,
+    highlighted_geoid: str | None = None,
 ) -> folium.Map:
     """
     Build a Folium map of gdf_filtered coloured by designation_count.
@@ -70,14 +72,18 @@ def build_map(
         return m
 
     # ── display layer ──────────────────────────────────────────────────────
-    # Inline simplification for browser performance.
-    # Phase 7 will persist geometry_simplified in combined.parquet instead.
+    # Use the pre-simplified geometry stored in the parquet (Issue #7);
+    # avoids re-running .simplify() on every Streamlit rerun.
     popup_cols = (
         ["geoid", "tract_name", "designation_count", "historic_count"]
         + list(FLAG_LABELS.keys())
     )
+    has_simplified = "geometry_simplified" in gdf_filtered.columns
     display = gdf_filtered[popup_cols + ["geometry"]].copy()
-    display["geometry"] = display.geometry.simplify(0.001, preserve_topology=True)
+    if has_simplified:
+        display["geometry"] = gdf_filtered["geometry_simplified"].values
+    else:
+        display["geometry"] = display.geometry.simplify(0.001, preserve_topology=True)
 
     # Convert booleans to readable strings for popup display
     for col in FLAG_LABELS:
@@ -124,6 +130,39 @@ def build_map(
         tooltip=tooltip,
         popup=popup,
     ).add_to(m)
+
+    # ── highlighted tract (orange border around the geocoded tract) ───────
+    if highlighted_geoid is not None:
+        hl = gdf_filtered[gdf_filtered["geoid"] == highlighted_geoid]
+        if not hl.empty:
+            hl_display = hl[["geoid", "geometry"]].copy()
+            if has_simplified:
+                hl_display["geometry"] = hl["geometry_simplified"].values
+            else:
+                hl_display["geometry"] = hl_display.geometry.simplify(
+                    0.001, preserve_topology=True
+                )
+            folium.GeoJson(
+                hl_display.__geo_interface__,
+                name="Highlighted Tract",
+                style_function=lambda _: {
+                    "fillColor":   "none",
+                    "color":       "#ff7700",
+                    "weight":      3.5,
+                    "fillOpacity": 0.0,
+                },
+            ).add_to(m)
+
+    # ── geocoded-point marker ──────────────────────────────────────────────
+    if marker is not None:
+        lat_m, lon_m = marker
+        folium.Marker(
+            location=[lat_m, lon_m],
+            popup=folium.Popup(
+                f"Geocoded point<br>{lat_m:.5f}, {lon_m:.5f}", max_width=200
+            ),
+            icon=folium.Icon(color="orange", icon="home"),
+        ).add_to(m)
 
     # ── legend ────────────────────────────────────────────────────────────
     _add_legend(m, gdf_filtered)
