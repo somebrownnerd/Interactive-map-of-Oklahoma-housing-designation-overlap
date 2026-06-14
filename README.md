@@ -4,7 +4,7 @@ An interactive web map showing where federal housing and historic-preservation
 designations stack across Oklahoma census tracts — useful for identifying sites
 where LIHTC projects can layer multiple incentives.
 
-**Live app:** *(deploy URL here once published to Streamlit Community Cloud)*
+**Live app:** https://interactive-map-of-oklahoma-housing-designation-overlap-apn7xt.streamlit.app/
 
 ---
 
